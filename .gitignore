@@ -1,4 +1,3 @@
-*.nds
 *.srl
 *.cia
 *.3dsx
@@ -8,7 +7,8 @@
 *.3ds
 .vscode/
 build/
-!romfs
+!romfs/
+!romfs/templates/*.nds
 core
 *.bmp
 *.srl1
