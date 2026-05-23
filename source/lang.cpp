@@ -11,7 +11,7 @@
 Lang gLang=Lang();
 Logger jsonLogger("JSON");
 static char lang[13][3]=  {
-    "jp","en","fr","de","it","es","en","ko","nl","pt","ru","tw","en"
+    "jp","en","fr","de","it","es","zh","ko","nl","pt","ru","tw","en"
 };
 
 void Lang::loadStrings(u8 bLang) {

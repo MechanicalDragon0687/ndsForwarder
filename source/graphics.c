@@ -7,23 +7,26 @@ static C2D_Font usaFont;
 static C2D_Font jpnFont;
 static C2D_Font korFont;
 static C2D_Font twnFont;
+static C2D_Font chnFont;
 static u8 currentLang = 1;
 
 void setFontLanguage(u8 langIdx) {
     currentLang = langIdx;
     if (langIdx == 0 && !jpnFont) jpnFont = C2D_FontLoadSystem(CFG_REGION_JPN);
+    if (langIdx == 6 && !chnFont) chnFont = C2D_FontLoadSystem(CFG_REGION_CHN);
     if (langIdx == 7 && !korFont) korFont = C2D_FontLoadSystem(CFG_REGION_KOR);
     if (langIdx == 11 && !twnFont) twnFont = C2D_FontLoadSystem(CFG_REGION_TWN);
-    if (langIdx != 0 && langIdx != 7 && langIdx != 11 && !usaFont) usaFont = C2D_FontLoadSystem(CFG_REGION_USA);
+    if (langIdx != 0 && langIdx != 6 && langIdx != 7 && langIdx != 11 && !usaFont) usaFont = C2D_FontLoadSystem(CFG_REGION_USA);
 }
 
 float getFontScale(float scale) {
-    if (currentLang == 0 || currentLang == 7 || currentLang == 11) return scale * 0.85f;
+    if (currentLang == 0 || currentLang == 6 || currentLang == 7 || currentLang == 11) return scale * 0.85f;
     return scale;
 }
 
 C2D_Font getFont() {
     if (currentLang == 0 && jpnFont) return jpnFont;
+    if (currentLang == 6 && chnFont) return chnFont;
     if (currentLang == 7 && korFont) return korFont;
     if (currentLang == 11 && twnFont) return twnFont;
     if (usaFont) return usaFont;

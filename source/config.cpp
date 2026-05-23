@@ -19,7 +19,7 @@ static const char* langNames[] = {
     "Deutsch",
     "Italiano",
     "Español",
-    "English",
+    "简体中文",
     "한국어",
     "Nederlands",
     "Português",
