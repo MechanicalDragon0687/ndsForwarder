@@ -19,7 +19,7 @@
     "builder_noNDSBanner":"NDS file contains no banner. This file is not supported.",
     "builder_invalidHeaderCRC":"Header CRC was incorrect. Expected:0x%x Found: 0x%x",
     "builder_fail":"Failed to create forwarder.",
-    "builder_ErrInRet":"Error in:%s\n%s\nret: 0x%xl",
+    "builder_ErrInRet":"Error in:%s\n%s\nret: 0x%lx",
     "builder_ErrIn":"Error in:%s\n%s",
     "builder_invalidBannerCRC":"Invalid banner CRC %s",
     "builder_invalidROMType":"Invalid ROM Type. Only NDS/DSI game roms are fully supported.",
@@ -32,6 +32,9 @@
     "config_randomTID":"Random TID",
     "config_customTitle":"Custom Title",
     "config_forceInstall":"Force Install",
+    "config_language":"Language:",
+    "config_template":"Template:",
+    "config_system":"System",
 
     "menu_ok":"OK",
     "menu_cancel":"Cancel",
