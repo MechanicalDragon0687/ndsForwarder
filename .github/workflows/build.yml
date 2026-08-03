@@ -1,4 +1,4 @@
-name: Build 3dsx
+name: Build 3DSX and CIA
 
 on:  workflow_dispatch
 
@@ -12,11 +12,21 @@ jobs:
       options: --user 1001
     steps:
     - uses: actions/checkout@v4
+    - name: Build CIA tools
+      run: |
+            mkdir -p .ci-tools
+            git clone --depth 1 https://github.com/3DSGuy/Project_CTR.git .ci-tools/project-ctr
+            make -C .ci-tools/project-ctr/makerom deps -j2
+            make -C .ci-tools/project-ctr/makerom -j2
+            git clone --depth 1 --recursive https://github.com/diasurgical/bannertool.git .ci-tools/bannertool
+            make -C .ci-tools/bannertool -j2
     - name: build
       run: |
-            make TARGET=ndsForwarder
+            make TARGET=ndsForwarder all \
+              MAKEROM="$PWD/.ci-tools/project-ctr/makerom/bin/makerom" \
+              BANNERTOOL="$PWD/.ci-tools/bannertool/output/linux-x86_64/bannertool"
             mkdir -p build_output
-            cp -t build_output ndsForwarder.3dsx ndsForwarder.smdh
+            cp -t build_output ndsForwarder.3dsx ndsForwarder.smdh ndsForwarder.cia
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4.6.2
       with:

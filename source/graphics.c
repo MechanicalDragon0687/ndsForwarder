@@ -69,6 +69,33 @@ void drawPanel(float x, float y, float z, float width, float height, float borde
     C2DExtra_DrawRectHollow(x,y,z,width,height,border,color);
 }
 
+void drawStatusBar(float x, float y, float z, float width, float height, u32 bgColor, u32 borderColor, u32 fontColor, const char* text) {
+    C2D_DrawRectSolid(x,y,z,width,height,bgColor);
+    C2D_DrawRectSolid(x,y,z,width,1,borderColor);
+    if (text == NULL || text[0] == '\0') return;
+
+    C2D_TextBuf buf = C2D_TextBufNew(4096);
+    C2D_Text statusText;
+    C2D_Font font = getFont();
+    if (font) {
+        C2D_TextFontParse(&statusText,font,buf,text);
+    } else {
+        C2D_TextParse(&statusText,buf,text);
+    }
+
+    float scale = 0.48f;
+    float actualScale = getFontScale(scale);
+    float textWidth = 0;
+    C2D_TextGetDimensions(&statusText,actualScale,actualScale,&textWidth,NULL);
+    const float availableWidth = width - 12;
+    if (textWidth > availableWidth && textWidth > 0) {
+        scale *= availableWidth / textWidth;
+    }
+
+    C2D_TextBufDelete(buf);
+    drawText(x+(width/2),y+(height/2),z,scale,0,fontColor,text,C2D_AlignCenter);
+}
+
 void C2DExtra_DrawRectHollow(float x, float y, float z, float width, float height, float thickness, u32 color) {
     //Left wall
     C2D_DrawRectSolid(x,y,z,thickness,height,color);

@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <string>
 #include <vector>
 #define REVERSE32 (val) ((val&0xFF)<<24)|((val&0xFF00)<<8)|((val&0xFF0000)>>8)|((val>>24)&0xFF)
 
@@ -12,6 +13,10 @@ std::string aligned(const void* data, u64 size, u64 padTo);
 std::string aligned(std::string data, u64 padTo);
 std::string alignmentPadding(u64 size, u64 padTo);
 std::string toLowerCase(std::string s);
+std::string scrollingText(const std::string& text, size_t maxCharacters, u64 elapsedMs);
+std::string scrollingTextToWidth(const std::string& text, float maxWidth, float scale, u64 elapsedMs);
+bool isSystemDsiWare(u64 titleId);
+u32 getDsiWareCount();
 
 typedef struct 
 {

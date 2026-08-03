@@ -30,6 +30,8 @@ include $(DEVKITARM)/3ds_rules
 APP_TITLE	:= NDS Forwarder Generator
 APP_DESCRIPTION := Creates nds forwarders on the home menu
 APP_AUTHOR := RandalHoffman
+APP_PRODUCT_CODE := CTR-H-NDSF
+APP_UNIQUE_ID := 0xD5F01
 
 TARGET		:=	$(notdir $(CURDIR))
 BUILD		:=	build
@@ -38,6 +40,24 @@ DATA		:=
 INCLUDES	:=	include
 GRAPHICS	:=	gfx
 ROMFS		:=	romfs
+ICON		:=	icon.png
+BANNER_IMAGE	:=	assets/banner.png
+BANNER_AUDIO	:=	assets/banner.wav
+RSF_FILE	:=	assets/build-cia.rsf
+
+ifeq ($(OS),Windows_NT)
+MAKEROM ?= makerom.exe
+BANNERTOOL ?= bannertool.exe
+else
+MAKEROM ?= makerom
+BANNERTOOL ?= bannertool
+endif
+
+APP_VERSION := $(shell sed -n 's/^#define VERSION "v\([^"]*\)"/\1/p' $(TOPDIR)/include/settings.hpp)
+APP_VERSION_PARTS := $(subst ., ,$(APP_VERSION))
+APP_VERSION_MAJOR := $(word 1,$(APP_VERSION_PARTS))
+APP_VERSION_MINOR := $(word 2,$(APP_VERSION_PARTS))
+APP_VERSION_MICRO := $(word 3,$(APP_VERSION_PARTS))
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -137,7 +157,7 @@ ifneq ($(ROMFS),)
 	export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 endif
 
-.PHONY: $(BUILD) clean all
+.PHONY: $(BUILD) clean all 3dsx cia
 
 #---------------------------------------------------------------------------------
 #ifneq ($(strip $(IMAGEMAGICK)),)
@@ -151,6 +171,15 @@ endif
 #ifeq ($(strip $(HAVE_CONVERT)),yes)
 
 all:	$(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile all
+
+#---------------------------------------------------------------------------------
+3dsx:	$(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile 3dsx
+
+#---------------------------------------------------------------------------------
+cia:	$(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile cia
 
 #else
 
@@ -164,12 +193,11 @@ all:	$(BUILD)
 #---------------------------------------------------------------------------------
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(BUILD) $(TARGET).3dsx $(OUTPUT).smdh $(TARGET).elf
+	@rm -fr $(BUILD) $(TARGET).3dsx $(TARGET).smdh $(TARGET).cia $(TARGET).elf
 
 
 #---------------------------------------------------------------------------------
@@ -177,9 +205,17 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
+.PHONY: all 3dsx cia
+
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
+all: $(OUTPUT).3dsx $(OUTPUT).cia
+
+3dsx: $(OUTPUT).3dsx
+
+cia: $(OUTPUT).cia
+
 ifeq ($(strip $(NO_SMDH)),)
 $(OUTPUT).3dsx	:	$(OUTPUT).elf $(OUTPUT).smdh
 else
@@ -189,6 +225,30 @@ endif
 $(OFILES_SOURCES) : $(HFILES)
 
 $(OUTPUT).elf	:	$(OFILES)
+
+CIA_ICON := $(CURDIR)/icon.icn
+CIA_BANNER := $(CURDIR)/banner.bnr
+
+$(CIA_ICON): $(TOPDIR)/$(ICON)
+	@$(BANNERTOOL) makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" \
+		-p "$(APP_AUTHOR)" -i $< --flags visible -o $@
+	@echo "built ... $(notdir $@)"
+
+$(CIA_BANNER): $(TOPDIR)/$(BANNER_IMAGE) $(TOPDIR)/$(BANNER_AUDIO)
+	@$(BANNERTOOL) makebanner -i $(word 1,$^) -a $(word 2,$^) -o $@
+	@echo "built ... $(notdir $@)"
+
+$(OUTPUT).cia: $(OUTPUT).elf $(CIA_ICON) $(CIA_BANNER) $(TOPDIR)/$(RSF_FILE)
+	@$(MAKEROM) -f cia -target t -exefslogo -o $@ \
+		-elf $(OUTPUT).elf -rsf $(TOPDIR)/$(RSF_FILE) \
+		-banner $(CIA_BANNER) -icon $(CIA_ICON) \
+		-major $(APP_VERSION_MAJOR) -minor $(APP_VERSION_MINOR) -micro $(APP_VERSION_MICRO) \
+		-DAPP_TITLE="$(APP_TITLE)" \
+		-DAPP_PRODUCT_CODE="$(APP_PRODUCT_CODE)" \
+		-DAPP_UNIQUE_ID="$(APP_UNIQUE_ID)" \
+		-DAPP_ROMFS="$(TOPDIR)/$(ROMFS)" \
+		-DAPP_VERSION_MAJOR="$(APP_VERSION_MAJOR)"
+	@echo "built ... $(notdir $@)"
 
 #---------------------------------------------------------------------------------
 # you need a rule like this for each extension you use as binary data

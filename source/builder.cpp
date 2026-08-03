@@ -375,6 +375,7 @@ ReturnResult* Builder::buildCIA(std::string filename, bool randomTid, std::strin
     u8 tid_bytes[8] = {0};
     readTWLTID(tid_bytes, this->sections["content"].c_str());
     memcpyrev(&tid, tid_bytes, 8);
+    this->lastTitleId = tid;
 
     if (isInstalled(tid) && !force) {
         return new ReturnResult(ERROR_INSTALL_ALREADY_EXISTS, "");
@@ -432,7 +433,7 @@ ReturnResult* Builder::buildCIA(std::string filename, bool randomTid, std::strin
 
     if (force) {
         AM_DeleteTitle(MEDIATYPE_NAND, tid);
-        AM_DeleteTitle(MEDIATYPE_SD, tid);
+        AM_DeleteTicket(tid);
     }
 
 	ret = AM_StartCiaInstall(MEDIATYPE_NAND, &ciaInstallFileHandle);
@@ -465,6 +466,10 @@ ReturnResult* Builder::buildCIA(std::string filename, bool randomTid, std::strin
     logger.debug(gLang.getString("debug_installedForwarder"));
     
 return new ReturnResult(ERROR_SUCCESS,"");
+}
+
+u64 Builder::getLastTitleId() const {
+    return this->lastTitleId;
 }
 
 ReturnResult* Builder::buildTicket(std::string filename) {

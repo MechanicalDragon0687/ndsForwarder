@@ -20,23 +20,6 @@ extern "C" {
 #include "helpers.hpp"
 namespace fs = std::filesystem;
 
-#define SYSTEM_APP_COUNT 6
-static u64 systemApps[SYSTEM_APP_COUNT] = { 
-					 0x00048005484E4441,
-					 0x0004800542383841,
-					 0x0004800F484E4841,
-					 0x0004800F484E4C41,
-					 0x00048005484E4443,
-					 0x00048005484E444B
-};
-inline bool isSystemApp(u64 tid) {
-	for (int i =0;i<SYSTEM_APP_COUNT;i++) {
-		if (tid==systemApps[i]) {
-			return true;
-		}
-	}
-	return false;
-}
 void denit() {
 	amExit();
 	cfguExit();
@@ -59,29 +42,23 @@ int failWait(std::string message) {
 	denit();
 	return -1;
 }
-u32 getDsiWareCount() {
-	u32 title_count=0;
-	Result res = AM_GetTitleCount(MEDIATYPE_NAND, &title_count);
-	if (R_SUCCEEDED(res)) {
-		u64 titleID[title_count]={0};
-		u32 titles_read=0;
-		res = AM_GetTitleList(&titles_read,MEDIATYPE_NAND,title_count,titleID);
-		if (R_FAILED(res)) {
-			title_count=1000;
-		}else{
-			title_count=0;
-			for (u32 i=0;i<titles_read;i++) {
-				u16 uCategory = (u16)((titleID[i] >> 32) & 0xFFFF);
-				if (uCategory==0x8004 || uCategory==0x8005 || uCategory==0x800F || uCategory==0x8015 ) {
-						if (!isSystemApp(titleID[i]))
-							title_count+=1;
-				}
-			}
-		}
-		return title_count;
+void drawBottomInfo(MenuScreen screen) {
+	drawPanelWithTitle(0,0,0,320,240,MENU_BORDER_HEIGHT,BGColor,BORDER_COLOR,VERSION,BORDER_FOREGROUND);
+	std::string title = gLang.getString("home_title");
+	std::string controls = gLang.getString("home_selectHint") + "   " + gLang.getString("main_exit");
+	if (screen == FileBrowserScreen) {
+		title = gLang.getString("home_install");
+		controls = gLang.getString("home_installHint") + "   " + gLang.getString("home_backHint");
+	} else if (screen == InstalledTitlesScreen) {
+		title = gLang.getString("home_manage");
+		controls = gLang.getString("home_manageHint") + "   " + gLang.getString("home_backHint");
 	}
-	return 1000;
+	const std::string visibleTitle = scrollingTextToWidth(title,284,getFontScale(0.67),osGetTime());
+	drawText(160,120,0,0.67,0,FOREGROUND_COLOR,visibleTitle.c_str(),C2D_AlignCenter);
+	drawStatusBar(0,240-STATUS_BAR_HEIGHT,0,320,STATUS_BAR_HEIGHT,
+		BORDER_COLOR,BGColor,BORDER_FOREGROUND,controls.c_str());
 }
+
 Result init() {
 	gfxInitDefault();
 	C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
@@ -129,7 +106,7 @@ int main()
 	C3D_RenderTarget* top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
 	C3D_RenderTarget* bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
 	
-	Menu* menu = generateMenu(std::filesystem::path("/"),nullptr);
+	Menu* menu = generateHomeMenu();
 	Builder b;
 	b.initialize();
 
@@ -139,13 +116,12 @@ int main()
 		//Scan all the inputs. This should be done once for each frame
 		hidScanInput();
 		u32 kDown = hidKeysDown();
-		u32 kHeld = hidKeysHeld();
 
 		// Touch Handling
 		touchPosition touch;
 		hidTouchRead(&touch);
 		
-		if (kDown & KEY_TOUCH) {
+		if (menu->getScreen() == SettingsScreen && (kDown & KEY_TOUCH)) {
 			config->interact(&touch);
 			menu->refreshStrings();
 		}
@@ -153,10 +129,8 @@ int main()
 
 		if (kDown & KEY_START) break; // break in order to return to hbmenu
 
-		if (kHeld & KEY_L) {
-			config->interactKey(&kDown);
-		}else if(kHeld & KEY_R) {
-			if (kDown & KEY_LEFT) {
+		if (menu->getScreen() == SettingsScreen) {
+			if (kDown & KEY_L) {
 				config->selectedLanguage--;
 				if (config->selectedLanguage < 0) config->selectedLanguage = 12;
 				u8 langIdx = config->selectedLanguage;
@@ -164,7 +138,7 @@ int main()
 				gLang.loadStrings(langIdx);
 				menu->refreshStrings();
 			}
-			if (kDown & KEY_RIGHT) {
+			if (kDown & KEY_R) {
 				config->selectedLanguage++;
 				if (config->selectedLanguage > 12) config->selectedLanguage = 0;
 				u8 langIdx = config->selectedLanguage;
@@ -172,6 +146,8 @@ int main()
 				gLang.loadStrings(langIdx);
 				menu->refreshStrings();
 			}
+			config->interactKey(&kDown);
+			if (kDown & KEY_B) menu = menu->back();
 		}else{
 
 			if (kDown & KEY_DOWN) menu->down();
@@ -195,7 +171,11 @@ int main()
 		C2D_SceneBegin(top);	
 		menu->drawMenu();
 		C2D_SceneBegin(bottom);
-		config->draw();
+		if (menu->getScreen() == SettingsScreen) {
+			config->draw();
+		} else {
+			drawBottomInfo(menu->getScreen());
+		}
 		C3D_FrameEnd(0);
 
 		// Process queue

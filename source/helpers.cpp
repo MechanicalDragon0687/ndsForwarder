@@ -4,8 +4,19 @@
 #include "aes.h"
 #include <cstring>
 #include <algorithm>
+#include <citro2d.h>
 #include "helpers.hpp"
+#include "graphics.h"
 #include <sys/stat.h>
+
+static const u64 systemDsiWare[] = {
+  0x00048005484E4441,
+  0x0004800542383841,
+  0x0004800F484E4841,
+  0x0004800F484E4C41,
+  0x00048005484E4443,
+  0x00048005484E444B
+};
 
 std::string sha256(u8* data, u32 size) 
 {
@@ -66,9 +77,117 @@ std::string alignmentPadding(u64 size, u64 padTo) {
     return std::string();
 }
 std::string toLowerCase(std::string s) {
-    std::string ret=s;
-    std::transform(ret.begin(), ret.end(), ret.begin(),[](unsigned char c){ return std::tolower(c); });
-    return ret;
+  std::string ret=s;
+  std::transform(ret.begin(), ret.end(), ret.begin(),[](unsigned char c){ return std::tolower(c); });
+  return ret;
+}
+
+std::string scrollingText(const std::string& text, size_t maxCharacters, u64 elapsedMs) {
+  if (maxCharacters == 0 || text.empty()) return "";
+  if (text.size() <= maxCharacters) return text;
+
+  std::vector<std::string> characters;
+  for (size_t offset = 0; offset < text.size();) {
+    const unsigned char first = static_cast<unsigned char>(text[offset]);
+    size_t length = 1;
+    if ((first & 0xE0) == 0xC0) length = 2;
+    else if ((first & 0xF0) == 0xE0) length = 3;
+    else if ((first & 0xF8) == 0xF0) length = 4;
+
+    if (offset + length > text.size()) length = 1;
+    for (size_t i = 1; i < length; i++) {
+      if ((static_cast<unsigned char>(text[offset + i]) & 0xC0) != 0x80) {
+        length = 1;
+        break;
+      }
+    }
+    characters.push_back(text.substr(offset, length));
+    offset += length;
+  }
+
+  if (characters.size() <= maxCharacters) return text;
+
+  const size_t spacerCharacters = 3;
+  const size_t pauseSteps = 6;
+  const size_t cycleLength = pauseSteps + characters.size() + spacerCharacters;
+  const size_t animationStep = (elapsedMs / 180) % cycleLength;
+  const size_t start = animationStep < pauseSteps ? 0 : animationStep - pauseSteps;
+
+  std::string visible;
+  for (size_t i = 0; i < maxCharacters; i++) {
+    const size_t index = (start + i) % (characters.size() + spacerCharacters);
+    visible += index < characters.size() ? characters[index] : " ";
+  }
+  return visible;
+}
+
+std::string scrollingTextToWidth(const std::string& text, float maxWidth, float scale, u64 elapsedMs) {
+  if (text.empty()) return "";
+
+  C2D_TextBuf buf = C2D_TextBufNew(4096);
+  C2D_Font font = getFont();
+  auto measureWidth = [&](const std::string& value) {
+    C2D_TextBufClear(buf);
+    C2D_Text measuredText;
+    if (font) {
+      C2D_TextFontParse(&measuredText, font, buf, value.c_str());
+    } else {
+      C2D_TextParse(&measuredText, buf, value.c_str());
+    }
+    float measuredWidth = 0;
+    C2D_TextGetDimensions(&measuredText, scale, scale, &measuredWidth, NULL);
+    return measuredWidth;
+  };
+
+  if (measureWidth(text) <= maxWidth) {
+    C2D_TextBufDelete(buf);
+    return text;
+  }
+
+  size_t lower = 1;
+  size_t upper = text.size();
+  size_t best = 1;
+  while (lower <= upper) {
+    const size_t middle = lower + ((upper - lower) / 2);
+    const std::string candidate = scrollingText(text, middle, elapsedMs);
+    if (measureWidth(candidate) <= maxWidth) {
+      best = middle;
+      lower = middle + 1;
+    } else {
+      upper = middle - 1;
+    }
+  }
+
+  C2D_TextBufDelete(buf);
+  return scrollingText(text, best, elapsedMs);
+}
+
+bool isSystemDsiWare(u64 titleId) {
+  for (u64 systemTitleId : systemDsiWare) {
+    if (titleId == systemTitleId) return true;
+  }
+  return false;
+}
+
+u32 getDsiWareCount() {
+  u32 titleCount = 0;
+  if (R_FAILED(AM_GetTitleCount(MEDIATYPE_NAND, &titleCount))) return 1000;
+
+  std::vector<u64> titleIds(titleCount);
+  u32 titlesRead = 0;
+  if (titleCount > 0 && R_FAILED(AM_GetTitleList(&titlesRead, MEDIATYPE_NAND, titleCount, titleIds.data()))) {
+    return 1000;
+  }
+
+  u32 dsiWareCount = 0;
+  for (u32 i = 0; i < titlesRead; i++) {
+    const u16 category = static_cast<u16>((titleIds[i] >> 32) & 0xFFFF);
+    if ((category == 0x8004 || category == 0x8005 || category == 0x800F || category == 0x8015) &&
+        !isSystemDsiWare(titleIds[i])) {
+      dsiWareCount++;
+    }
+  }
+  return dsiWareCount;
 }
 std::string readEntireFile(const std::string& path) {
   FILE * f = fopen(path.c_str(),"rb");

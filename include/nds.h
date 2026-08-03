@@ -161,7 +161,16 @@ typedef struct sNDSBannerEx {
 
 
 /// this is my stuff vv
+typedef struct {
+  C3D_Tex texture;
+  Tex3DS_SubTexture subtexture;
+  C2D_Image image;
+  bool loaded;
+} tNDSIcon;
+
 void _DStoBMPorder(u8* store, u8 *source);
 void rotateInPlace90(u8 *source,u32 width,u32 height);
 void convertIconToBmp(u16* bmp, tNDSBannerEx* banner );
-Result LoadIconFromNDS(const char* filename, u16* output);
+Result LoadIconFromNDS(const char* filename, tNDSIcon* output);
+Result LoadIconFromBanner(const tNDSBannerEx* banner, tNDSIcon* output);
+void FreeNDSIcon(tNDSIcon* icon);

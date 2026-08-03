@@ -7,9 +7,6 @@
 
 class Config {
     public:
-    bool randomTID;
-    bool customTitle;
-    bool forceInstall;
     std::vector<std::string> templates;
     unsigned int currentTemplate;
     unsigned long dsiwareCount;

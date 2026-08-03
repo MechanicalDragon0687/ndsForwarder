@@ -28,6 +28,7 @@ class Builder {
     u8 rsaSignExponent[0x100];
     std::string ciaCertChain;
     std::string ticketCertChain;
+    u64 lastTitleId=0;
     ReturnResult* buildSRL(std::string filename, bool randomTid=false, std::string customTitle="", bool force=false);
     ReturnResult* buildTMD(u8* contentId);
     std::string getTWLTID(u8* srl);
@@ -39,4 +40,5 @@ class Builder {
     ReturnResult* initialize();
     ReturnResult* loadTemplate(std::string templateName);
     ReturnResult* buildCIA(std::string filename, bool randomTid=false, std::string customTitle="", bool force=false);
+    u64 getLastTitleId() const;
 };

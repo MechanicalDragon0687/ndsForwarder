@@ -29,9 +29,6 @@ static const char* langNames[] = {
 };
 
 Config::Config() {
-    this->customTitle=false;
-    this->randomTID=false;
-    this->forceInstall=false;
     this->selectedLanguage=12; // System
     this->load();
     this->dsiwareCount=0;
@@ -65,37 +62,25 @@ Config::Config() {
 }
 void Config::draw(bool interactive) {
     drawPanelWithTitle(0,0,0,320,240,MENU_BORDER_HEIGHT,BGColor,BORDER_COLOR,VERSION,BORDER_FOREGROUND);
-    drawCheckbox(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+0,0,20,20,0.67,BGColor,BORDER_COLOR,FOREGROUND_COLOR,gLang.parseString("config_randomTID").c_str(),this->randomTID);
-    drawCheckbox(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+30,0,20,20,0.67,BGColor,BORDER_COLOR,FOREGROUND_COLOR,gLang.parseString("config_customTitle").c_str(),this->customTitle);
-    drawCheckbox(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+60,0,20,20,0.67,BGColor,BORDER_COLOR,FOREGROUND_COLOR,gLang.parseString("config_forceInstall").c_str(),this->forceInstall);
-    
-    drawText(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+100,0,0.67,BGColor,FOREGROUND_COLOR,gLang.getString("config_language").c_str(),0);
-    drawArrow(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+120,0,10,10,FOREGROUND_COLOR,false);
-    drawArrow(MENU_BORDER_HEIGHT+25,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+120,0,10,10,FOREGROUND_COLOR,true);
+    drawText(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+20,0,0.67,BGColor,FOREGROUND_COLOR,gLang.getString("config_language").c_str(),0);
+    drawArrow(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+45,0,10,10,FOREGROUND_COLOR,false);
+    drawArrow(MENU_BORDER_HEIGHT+25,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+45,0,10,10,FOREGROUND_COLOR,true);
     const char* langName = (this->selectedLanguage==12)?gLang.getString("config_system").c_str():langNames[this->selectedLanguage];
-    drawText(MENU_BORDER_HEIGHT+50,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+124,0,0.67,BORDER_COLOR,BORDER_FOREGROUND,langName,0);
+    drawText(MENU_BORDER_HEIGHT+50,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+49,0,0.67,BORDER_COLOR,BORDER_FOREGROUND,langName,0);
 
     if (this->templates.size() > 1) {
-        drawText(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+150,0,0.67,BGColor,FOREGROUND_COLOR,gLang.getString("config_template").c_str(),0);
-        drawArrow(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+170,0,10,10,FOREGROUND_COLOR,false);
-        drawArrow(MENU_BORDER_HEIGHT+25,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+170,0,10,10,FOREGROUND_COLOR,true);
-        drawText(MENU_BORDER_HEIGHT+50,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+174,0,0.67,BORDER_COLOR,BORDER_FOREGROUND,this->templates.at(this->currentTemplate).c_str(),0);
+        drawText(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+90,0,0.67,BGColor,FOREGROUND_COLOR,gLang.getString("config_template").c_str(),0);
+        drawArrow(MENU_BORDER_HEIGHT+10,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+115,0,10,10,FOREGROUND_COLOR,false);
+        drawArrow(MENU_BORDER_HEIGHT+25,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+115,0,10,10,FOREGROUND_COLOR,true);
+        drawText(MENU_BORDER_HEIGHT+50,MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+119,0,0.67,BORDER_COLOR,BORDER_FOREGROUND,this->templates.at(this->currentTemplate).c_str(),0);
     }
+    const std::string controls = gLang.getString("home_settingsControls") + "   " + gLang.getString("home_backHint");
+    drawStatusBar(0,240-STATUS_BAR_HEIGHT,0,320,STATUS_BAR_HEIGHT,
+        BORDER_COLOR,BGColor,BORDER_FOREGROUND,controls.c_str());
 }
 void Config::interact(touchPosition *touch) {
-    if (touch->px > MENU_BORDER_HEIGHT+10 && touch->px < MENU_BORDER_HEIGHT+30) {
-        if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+0 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+20) {
-            this->randomTID=!this->randomTID;
-        }
-        if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+30 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+50) {
-            this->customTitle=!this->customTitle;
-        }
-        if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+60 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+80) {
-            this->forceInstall=!this->forceInstall;
-        }
-    }
     // Language selection
-    if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+110 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+140) {
+    if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+35 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+65) {
         if (touch->px >= MENU_BORDER_HEIGHT+10 && touch->px <= MENU_BORDER_HEIGHT+20) {
             this->selectedLanguage--;
             if (this->selectedLanguage < 0) this->selectedLanguage = 12;
@@ -112,7 +97,7 @@ void Config::interact(touchPosition *touch) {
         }
     }
     // Template selection
-    if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+160 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+190) {
+    if (touch->py >= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+105 && touch->py <= MENU_BORDER_HEIGHT+MENU_HEADING_HEIGHT+135) {
         if (touch->px >= MENU_BORDER_HEIGHT+10 && touch->px <= MENU_BORDER_HEIGHT+20) {
                 if (this->currentTemplate > 0)
                     this->currentTemplate--;
@@ -131,15 +116,6 @@ void Config::interact(touchPosition *touch) {
 }
 
 void Config::interactKey(u32* key) {
-    if (*key & KEY_X) {
-        this->randomTID = !this->randomTID;
-    }
-    if (*key & KEY_Y) {
-        this->customTitle=!this->customTitle;
-    }
-    if (*key & KEY_A) {
-        this->forceInstall=!this->forceInstall;
-    }
     if (*key & KEY_LEFT) {
         if (this->currentTemplate == 0) {
             this->currentTemplate = this->templates.size()-1;
@@ -157,9 +133,6 @@ void Config::interactKey(u32* key) {
 
 void Config::save() {
     nlohmann::json j;
-    j["randomTID"] = this->randomTID;
-    j["customTitle"] = this->customTitle;
-    j["forceInstall"] = this->forceInstall;
     j["selectedLanguage"] = this->selectedLanguage;
     
     std::ofstream o(FORWARDER_DIR + "/config.json");
@@ -174,8 +147,5 @@ void Config::load() {
     nlohmann::json j;
     i >> j;
     
-    if (j.contains("randomTID")) this->randomTID = j["randomTID"];
-    if (j.contains("customTitle")) this->customTitle = j["customTitle"];
-    if (j.contains("forceInstall")) this->forceInstall = j["forceInstall"];
     if (j.contains("selectedLanguage")) this->selectedLanguage = j["selectedLanguage"];
 }
