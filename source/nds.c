@@ -55,28 +55,72 @@ void rotateInPlace90(u8 *source,u32 width,u32 height) {
 	}
 	memcpy(source,n,width*height);
 }
-Result LoadIconFromNDS(const char* filename, u16* output) {
-    
-    FILE* f = fopen(filename,"rb");
-    if (ferror(f)) {
+static u32 mortonOffset(u32 x, u32 y) {
+    return (x & 1) | ((y & 1) << 1) |
+           ((x & 2) << 1) | ((y & 2) << 2) |
+           ((x & 4) << 2) | ((y & 4) << 3);
+}
+
+static u16 paletteColorToRGBA5551(u16 color, bool transparent) {
+    if (transparent) return 0;
+    const u16 red = color & 0x1F;
+    const u16 green = (color >> 5) & 0x1F;
+    const u16 blue = (color >> 10) & 0x1F;
+    return (red << 11) | (green << 6) | (blue << 1) | 1;
+}
+
+Result LoadIconFromBanner(const tNDSBannerEx* banner, tNDSIcon* output) {
+    if (banner == NULL || output == NULL) return -1;
+    memset(output, 0, sizeof(*output));
+
+    if (!C3D_TexInit(&output->texture, 32, 32, GPU_RGBA5551)) return -1;
+
+    u16 tiledPixels[32 * 32] = {0};
+    for (u32 y = 0; y < 32; y++) {
+        for (u32 x = 0; x < 32; x++) {
+            const u32 tile = ((y >> 3) * 4) + (x >> 3);
+            const u32 pixelInTile = ((y & 7) * 8) + (x & 7);
+            const u8 packed = banner->icon[(tile * 32) + (pixelInTile >> 1)];
+            const u8 paletteIndex = (pixelInTile & 1) ? (packed >> 4) : (packed & 0x0F);
+            const u32 tiledIndex = (tile * 64) + mortonOffset(x & 7, y & 7);
+            tiledPixels[tiledIndex] = paletteColorToRGBA5551(
+                banner->palette[paletteIndex], paletteIndex == 0);
+        }
+    }
+
+    C3D_TexUpload(&output->texture, tiledPixels);
+    C3D_TexSetFilter(&output->texture, GPU_NEAREST, GPU_NEAREST);
+    C3D_TexSetWrap(&output->texture, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
+    output->subtexture = (Tex3DS_SubTexture){32, 32, 0.0f, 1.0f, 1.0f, 0.0f};
+    output->image = (C2D_Image){&output->texture, &output->subtexture};
+    output->loaded = true;
+    return 0;
+}
+
+Result LoadIconFromNDS(const char* filename, tNDSIcon* output) {
+    if (filename == NULL || output == NULL) return -1;
+    memset(output, 0, sizeof(*output));
+
+    FILE* f = fopen(filename, "rb");
+    if (f == NULL) return -1;
+
+    tNDSHeader header = {0};
+    tNDSBannerEx banner = {0};
+    if (fread(&header, sizeof(header), 1, f) != 1 ||
+        header.bannerOffset == 0 ||
+        fseek(f, header.bannerOffset, SEEK_SET) != 0 ||
+        fread(&banner, NDS_BANNER_SIZE_v1, 1, f) != 1) {
+        fclose(f);
         return -1;
     }
-    tNDSHeader* header = malloc(sizeof(tNDSHeader));
-	tNDSBannerEx* banner=malloc(sizeof(tNDSBannerEx));
+    fclose(f);
 
-	 fread(header,sizeof(tNDSHeader),1,f);
-	 if (header->bannerOffset > 0) {
-	 	fseek(f,header->bannerOffset,SEEK_SET);
-		fread(banner,NDS_BANNER_SIZE_v1,1,f);
-        fclose(f);
-        free(header);
-        header=NULL;
-        
-        convertIconToBmp(output,banner);
+    return LoadIconFromBanner(&banner, output);
+}
 
-        free(banner);
-        banner=NULL;
-        return 0;
-     }
-     return -1;
+void FreeNDSIcon(tNDSIcon* icon) {
+    if (icon == NULL || !icon->loaded) return;
+    C3D_FrameSync();
+    C3D_TexDelete(&icon->texture);
+    memset(icon, 0, sizeof(*icon));
 }

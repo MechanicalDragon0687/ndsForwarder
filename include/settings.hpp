@@ -1,6 +1,6 @@
 #pragma once
 
-#define VERSION "v1.4.6"
+#define VERSION "v1.4.7"
 //#define DEBUG
 
 #define FORWARDER_DIR std::string("sdmc:/3ds/forwarder")
@@ -14,6 +14,7 @@
 #define FILELIST_HEIGHT (240-MENU_HEADING_HEIGHT-MENU_BORDER_HEIGHT)
 #define MENU_BORDER_HEIGHT 8
 #define MENU_HEADING_HEIGHT 40
+#define STATUS_BAR_HEIGHT 28
 #define MAX_ENTRY_COUNT ((FILELIST_HEIGHT-(FILELIST_HEIGHT%ENTRY_HEIGHT))/ENTRY_HEIGHT)
 
 #define BGColor HexColor(0x293B5F)

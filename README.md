@@ -6,6 +6,21 @@ This app will create nds forwarders and install them to the home screen of the 3
 * The easiest method of installation will be to download it from Universal Updater. This will include all required files for the sd card as well.
 * It is recommended to use full dumps (not trimmed ones) as the current dumping tools on both 3ds and dsi seem to have issues dumping trimmed files (already fixed in development but not released to you guys as of my typing)
 
+## Building
+
+Install the devkitPro `3ds-dev` toolchain. CIA builds additionally require
+[`makerom`](https://github.com/3DSGuy/Project_CTR) and
+[`bannertool`](https://github.com/diasurgical/bannertool) in `PATH`.
+
+```sh
+make 3dsx # ndsForwarder.3dsx
+make cia  # ndsForwarder.cia
+make all  # both formats
+```
+
+The CIA build embeds the same RomFS templates and language files as the 3DSX
+build. It is intended for custom-firmware systems with signature patches.
+
 
 The forwarders created with this app work in conjunction with the nds-boostrap forwarder pack for SD cards [here](https://github.com/RocketRobz/NTR_Forwarder/releases).  Read more about it on the [GBATemp page](https://gbatemp.net/threads/nds-forwarder-cias-for-your-home-menu.426174/)
  
